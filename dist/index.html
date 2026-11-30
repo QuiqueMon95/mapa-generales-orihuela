@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Resultados del Congreso en Orihuela por sección censal en las elecciones generales de 2026 y 2023.">
+  <title>Mapa electoral de Orihuela</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="datos.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="page masthead">
+    <div>
+      <p class="edition" id="edition">Congreso · 29 de noviembre de 2026</p>
+      <h1>Mapa electoral de Orihuela</h1>
+      <p class="subtitle">Resultados de las generales por sección censal</p>
+    </div>
+    <button class="plain settings" id="openSettings" type="button">Configurar Mapbox</button>
+  </header>
+
+  <main class="page">
+    <div class="toolbar">
+      <div class="button-group" aria-label="Elección">
+        <button type="button" data-year="2026" aria-pressed="true">2026</button>
+        <button type="button" data-year="2023" aria-pressed="false">2023</button>
+      </div>
+      <div class="button-group modes" aria-label="Vista del mapa">
+        <button type="button" data-mode="0" aria-pressed="true">Primero</button>
+        <button type="button" data-mode="1" aria-pressed="false">Segundo</button>
+        <button type="button" data-mode="2" aria-pressed="false">Tercero</button>
+        <button type="button" data-mode="change" aria-pressed="false">Cambio de ganador</button>
+      </div>
+      <form class="address" id="addressForm" role="search" hidden>
+        <label class="visually-hidden" for="address">Calle en Orihuela</label>
+        <input type="search" id="address" placeholder="Busca una calle" required minlength="3">
+        <button type="submit">Buscar</button>
+      </form>
+    </div>
+    <p id="addressStatus" class="status" role="status" hidden></p>
+
+    <div class="layout">
+      <section class="map-frame" aria-label="Mapa de las secciones censales">
+        <div id="map" aria-label="Mapa interactivo de Orihuela"></div>
+        <p class="map-message" id="mapMessage" role="status">Cargando el mapa…</p>
+        <button class="reset" type="button" id="fit" hidden>Ver todo Orihuela</button>
+        <div id="basicZoom" class="zoom-controls" hidden aria-label="Zoom del mapa">
+          <button id="zoomIn" type="button" aria-label="Acercar">+</button>
+          <button id="zoomOut" type="button" aria-label="Alejar">−</button>
+        </div>
+        <div class="map-legend" aria-label="Leyenda"><ul id="legend"></ul></div>
+      </section>
+
+      <aside class="detail" aria-label="Resultados por sección">
+        <label for="sectionSelect">Sección censal</label>
+        <select id="sectionSelect"><option value="">Elige una sección</option></select>
+        <div id="detail" aria-live="polite"></div>
+      </aside>
+    </div>
+
+    <footer class="credits">
+      <span>Seccionado cedido por el <a href="https://www.ine.es/dyngs/DAB/index.htm?cid=1389">Instituto Nacional de Estadística</a></span>
+      <span id="coverage"></span>
+    </footer>
+  </main>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsHeading">
+    <form id="mapboxForm">
+      <h2 id="settingsHeading">Configurar Mapbox</h2>
+      <p>Activa el mapa base de Mapbox y el buscador de calles con un <a href="https://account.mapbox.com/access-tokens/" target="_blank" rel="noopener">token público de Mapbox</a>.</p>
+      <label for="token">Token público</label>
+      <input id="token" type="password" spellcheck="false" autocomplete="off" placeholder="pk.…">
+      <p class="note">El token se guarda en este navegador. Mapbox recibe las búsquedas de direcciones.</p>
+      <p id="tokenError" role="alert" class="error" hidden></p>
+      <div class="dialog-actions">
+        <button id="useBackup" class="plain" type="button">Usar mapa básico</button>
+        <button id="cancelSettings" class="plain" type="button">Cerrar</button>
+        <button class="primary" type="submit">Activar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
