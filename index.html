@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Resultados y participación de las elecciones generales en Orihuela por sección censal.">
+  <title>Mapa electoral de Orihuela</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="datos.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <p class="edition" id="edition">Congreso · 29 de noviembre de 2026</p>
+      <h1 id="viewerHeading">Mapa electoral de Orihuela</h1>
+      <p class="subtitle" id="subtitle">Resultados por sección censal</p>
+    </header>
+
+    <section class="map-block" aria-labelledby="viewerHeading">
+      <div class="toolbar">
+        <div class="button-group modes" role="group" aria-label="Vista del mapa">
+          <button type="button" data-mode="winner" aria-pressed="true">Voto ganador por sección</button>
+          <div class="view-control">
+            <button type="button" data-mode="share" aria-pressed="false" aria-expanded="false" aria-controls="shareMenu">Voto por partidos</button>
+            <div class="view-menu" id="shareMenu" role="group" aria-label="Partido para el mapa de voto" hidden></div>
+          </div>
+          <div class="view-control">
+            <button type="button" data-mode="change" aria-pressed="false" aria-expanded="false" aria-controls="changeMenu">Variación con 2023</button>
+            <div class="view-menu" id="changeMenu" role="group" aria-label="Partido para el mapa de variación" hidden></div>
+          </div>
+          <div class="view-control">
+            <button type="button" data-mode="turnout" aria-pressed="false" aria-expanded="false" aria-controls="turnoutMenu">Participación</button>
+            <div class="view-menu" id="turnoutMenu" role="group" aria-label="Vista de participación" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="map-frame" aria-label="Mapa de las secciones censales">
+          <div id="map" aria-label="Mapa interactivo de Orihuela"></div>
+          <p class="map-message" id="mapMessage" role="status">Cargando el mapa…</p>
+          <div class="map-tools">
+            <div class="map-actions">
+              <button type="button" id="fit" hidden>Ver todo Orihuela</button>
+              <button type="button" id="town" hidden>Casco urbano</button>
+            </div>
+            <div class="map-search">
+              <form class="address" id="addressForm" role="search" hidden>
+                <label class="visually-hidden" for="address">Calle en Orihuela</label>
+                <input type="search" id="address" placeholder="Busca una calle" required minlength="3">
+                <button type="submit">Buscar</button>
+              </form>
+              <p id="addressStatus" class="address-status" role="status" hidden></p>
+            </div>
+          </div>
+          <div id="basicZoom" class="zoom-controls" hidden aria-label="Zoom del mapa">
+            <button id="zoomIn" type="button" aria-label="Acercar">+</button>
+            <button id="zoomOut" type="button" aria-label="Alejar">−</button>
+          </div>
+        </section>
+
+        <aside class="detail" aria-label="Resultados por sección">
+          <label for="sectionSelect">Sección censal</label>
+          <select id="sectionSelect"><option value="">Elige una sección</option></select>
+          <div id="detail" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section-analysis" id="sectionAnalysis" aria-labelledby="analysisHeading" hidden>
+      <div class="analysis-heading">
+        <h2 id="analysisHeading">Comparar secciones</h2>
+        <div class="analysis-party-picker">
+          <p id="analysisPartyLabel">Partido para comparar</p>
+          <div class="analysis-party-options" id="analysisParties" role="group" aria-labelledby="analysisPartyLabel"></div>
+        </div>
+      </div>
+      <div class="analysis-grid">
+        <section class="analysis-card" aria-labelledby="sectionTableHeading">
+          <h3 id="sectionTableHeading">Tabla de secciones</h3>
+          <p class="note">Pulsa un encabezado para ordenar o una sección para localizarla en el mapa.</p>
+          <div class="analysis-table-frame" role="region" aria-label="Tabla de secciones" tabindex="0">
+            <table class="section-table">
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button" data-sort="code">Sección</button></th>
+                  <th scope="col">Ganador</th>
+                  <th scope="col"><button type="button" data-sort="margin">Margen <small>p. p.</small></button></th>
+                  <th scope="col"><button type="button" data-sort="turnout">Participación <small>2026</small></button></th>
+                  <th scope="col"><button type="button" data-sort="turnoutChange">Var. participación <small>p. p.</small></button></th>
+                  <th scope="col"><button type="button" data-sort="partyChange">Var. del partido <small>p. p.</small></button></th>
+                </tr>
+              </thead>
+              <tbody id="analysisRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <figure class="analysis-card" id="analysisChart">
+          <figcaption>
+            <h3>Voto y participación</h3>
+            <p class="note">Una sección por punto · Cambios 2023–2026 (p. p.)</p>
+          </figcaption>
+          <p class="note" id="chartEmpty" hidden></p>
+          <div id="voteChart">
+            <p class="chart-axis y-axis">Variación del voto</p>
+            <div class="chart-plot" id="chartPlot" role="group" aria-label="Cambios por sección"></div>
+            <p class="chart-axis x-axis">Variación de la participación</p>
+            <p class="chart-readout" id="chartReadout"></p>
+            <p class="note chart-counts" id="chartCounts"></p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <footer class="credits">
+      <span>Seccionado cedido por el <a href="https://www.ine.es/dyngs/DAB/index.htm?cid=1389">Instituto Nacional de Estadística</a></span>
+      <span>Participación de 2026 según <a href="https://generales-directo.nachotronic.workers.dev/secciones/03.json">Mapa Electoral</a> (escrutinio provisional)</span>
+      <span id="coverage"></span>
+    </footer>
+  </main>
+
+</body>
+</html>
