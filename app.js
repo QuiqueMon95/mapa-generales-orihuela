@@ -829,9 +829,13 @@ async function useMapbox(token) {
   });
 }
 
-function loadLocalMapboxToken() {
+async function loadConfiguredMapboxToken() {
   const isLocal = onDisk || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  if (!isLocal) return Promise.resolve('');
+  if (!isLocal) {
+    if (location.protocol !== 'https:') return '';
+    const token = document.querySelector('meta[name="orihuela-mapbox-token"]')?.content.trim();
+    return token?.startsWith('pk.') ? token : '';
+  }
 
   return new Promise(resolve => {
     const script = element('script');
@@ -846,7 +850,7 @@ async function activateMapboxOnOpen() {
   let saved = '';
   try { saved = localStorage.getItem(storeKey) || ''; } catch { /* Storage may be disabled. */ }
 
-  const configured = await loadLocalMapboxToken();
+  const configured = await loadConfiguredMapboxToken();
   const tokens = new Set([saved, configured].filter(Boolean));
   for (const token of tokens) {
     try {
