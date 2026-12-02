@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex">
   <meta name="orihuela-mapbox-token" content="pk.eyJ1IjoicXVpcXVlbW9uIiwiYSI6ImNteDRzdmNkbzA0aWsyenNjYWIyMGJjM3kifQ.Crn1aZVwC6C81dFPMwJdQA">
   <title>Mapa electoral de Orihuela</title>
-  <link rel="stylesheet" href="styles.css?v=20261202.3">
-  <script defer src="datos.js?v=20261202.3"></script>
-  <script defer src="app.js?v=20261202.3"></script>
+  <link rel="stylesheet" href="styles.css?v=20261202.4">
+  <script defer src="datos.js?v=20261202.4"></script>
+  <script defer src="app.js?v=20261202.4"></script>
 </head>
 <body>
   <main class="page">
@@ -82,19 +82,44 @@
         </div>
       </div>
       <div class="analysis-grid">
-        <section class="analysis-card" aria-labelledby="sectionTableHeading">
+        <section class="analysis-card section-table-card" aria-labelledby="sectionTableHeading">
           <h3 id="sectionTableHeading">Tabla de secciones</h3>
           <p class="note">Pulsa un encabezado para ordenar o una sección para localizarla en el mapa.</p>
           <div class="analysis-table-frame" role="region" aria-label="Tabla de secciones" tabindex="0">
             <table class="section-table">
               <thead>
                 <tr>
-                  <th scope="col"><button type="button" data-sort="code">Sección</button></th>
-                  <th scope="col">Ganador</th>
-                  <th scope="col"><button type="button" data-sort="margin">Margen <small>p. p.</small></button></th>
-                  <th scope="col"><button type="button" data-sort="turnout">Participación <small>2026</small></button></th>
-                  <th scope="col"><button type="button" data-sort="turnoutChange">Var. participación <small>p. p.</small></button></th>
-                  <th scope="col"><button type="button" data-sort="partyChange">Var. del partido <small>p. p.</small></button></th>
+                  <th scope="col">
+                    <button type="button" data-sort="code" aria-label="Sección">
+                      <span class="table-heading-full">Sección</span><span class="table-heading-compact">Secc.</span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-label="Ganador">
+                    <span class="table-heading-full">Ganador</span><span class="table-heading-compact">Gan.</span>
+                  </th>
+                  <th scope="col">
+                    <button type="button" data-sort="margin" aria-label="Margen en puntos porcentuales">
+                      <span>Margen</span><small>p. p.</small>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" data-sort="turnout" aria-label="Participación en 2026">
+                      <span class="table-heading-full">Participación</span><span class="table-heading-compact">Partic.</span>
+                      <small>2026</small>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" data-sort="turnoutChange" aria-label="Variación de la participación en puntos porcentuales">
+                      <span class="table-heading-full">Var. participación</span><span class="table-heading-compact">Var.<br>partic.</span>
+                      <small>p. p.</small>
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button type="button" data-sort="partyChange" aria-label="Variación del voto del partido en puntos porcentuales">
+                      <span class="table-heading-full">Var. del partido</span><span class="table-heading-compact">Var.<br>voto</span>
+                      <small>p. p.</small>
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody id="analysisRows"></tbody>
