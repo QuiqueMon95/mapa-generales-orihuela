@@ -283,7 +283,8 @@ function detail() {
     return;
   }
   const votesByYear = { 2026: partiesFor(section, 2026), 2023: partiesFor(section, 2023) };
-  const nodes = [element('h2', `Sección ${shortCode(section.code)}`)];
+  const heading = element('h2', `Sección ${shortCode(section.code)}`);
+  const nodes = [];
   if (state.mode === 'turnout') nodes.push(turnoutSummary(section));
   const winner = votesByYear[2026][0];
   if (state.mode === 'winner' && winner) {
@@ -296,11 +297,31 @@ function detail() {
   if (votesByYear[2023].length && votesByYear[2026].length && !section.sameBoundary) {
     nodes.push(element('p', 'Los límites censales de la sección difieren entre 2023 y 2026.', 'change-summary'));
   }
-  nodes.push(comparisonBars(section, votesByYear));
+  const bars = comparisonBars(section, votesByYear);
+  const results = resultsTable(section, votesByYear);
   const summary = element('div');
-  summary.append(...nodes);
-  const note = 'Votos y % de 2026 · Dif. en p. p. frente a 2023.';
-  target.replaceChildren(summary, resultsTable(section, votesByYear), element('p', note, 'note'));
+  const note = element('p', 'Votos y % de 2026 · Dif. en p. p. frente a 2023.', 'note');
+  if (mobileMapSnapshot) {
+    summary.append(heading, bars);
+    target.replaceChildren(summary, results, ...nodes, note);
+    fitMobilePartyList();
+  } else {
+    summary.append(heading, ...nodes, bars);
+    target.replaceChildren(summary, results, note);
+  }
+}
+
+function fitMobilePartyList() {
+  if (!mobileMapSnapshot) return;
+  const pane = $('detail');
+  if (!pane.clientHeight) return;
+  const bars = pane.querySelector('.comparison-bars');
+  const results = pane.querySelector('.results');
+  if (!bars || !results) return;
+  const summary = pane.firstElementChild;
+  if (bars.parentElement !== summary) summary.append(bars);
+  const resultsBottom = results.getBoundingClientRect().bottom - pane.getBoundingClientRect().top + pane.scrollTop;
+  if (resultsBottom > pane.clientHeight + 1) results.after(bars);
 }
 
 const analysis = { partyId: null, sort: 'code', descending: false, rows: [] };
@@ -501,6 +522,7 @@ function closeExpandedMap() {
   if (!snapshot) return;
   mobileMapSnapshot = null;
   setMobileResults(false);
+  detail();
   $('closeExpandedMap').hidden = true;
   mapLayout.classList.remove('mobile-map-expanded');
   for (const attribute of ['role', 'aria-modal', 'aria-label']) mapLayout.removeAttribute(attribute);
@@ -556,12 +578,13 @@ function updateSelection(code, showResults = false) {
   if (remote.ready && state.selected !== code) $('addressStatus').hidden = true;
   state.selected = code;
   $('sectionSelect').value = code;
-  detail();
-  if (showResults && code && mobileLayout.matches) {
+  const showMobile = showResults && code && mobileLayout.matches;
+  if (showMobile) {
     expandMobileMap();
     setMobileResults(true);
-    $('detail').scrollTop = 0;
   }
+  detail();
+  if (showMobile) $('detail').scrollTop = 0;
   highlightAnalysisSelection();
   drawBasic();
   if (remote.ready) remote.map.setFilter('selected-section', ['==', ['get', 'code'], code]);
@@ -1165,6 +1188,7 @@ const chartResize = new ResizeObserver(() => requestAnimationFrame(fitVoteChart)
 chartResize.observe($('analysisHeading').parentElement);
 chartResize.observe($('analysisChart'));
 window.addEventListener('resize', fitVoteChart);
+window.addEventListener('resize', fitMobilePartyList);
 $('sectionSelect').addEventListener('change', event => selectSectionOnMap(event.target.value));
 $('showMobileResults').addEventListener('click', () => {
   selectSectionOnMap(state.selected);
