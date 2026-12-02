@@ -92,7 +92,7 @@ for (const [code, row] of Object.entries(results26.s)) {
       parties.some(party => !signatures.includes(party.label.normalize()))) {
     throw new Error(`Los votos del fichero de participación y del CSV de 2026 difieren: ${code}`);
   }
-  sections.get(code).turnout[2026] = { census, voters };
+  sections.get(code).turnout[2026] = { census, voters, validVotes: voters - invalid };
 }
 for (const section of sections.values()) {
   if (section.data[2026] && !section.turnout[2026]) {

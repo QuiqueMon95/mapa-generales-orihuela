@@ -13,6 +13,11 @@ const frontId = 'compromis-eupv-podem-erpv';
 const sumarId = 'sumar-compromis';
 const frontName = 'Compromis - Front Valencià';
 const sumarName = 'Sumar-Compromís';
+const blocByParty = new Map([
+  ['pp', 'right'], ['vox', 'right'], ['salf', 'right'],
+  ['psoe', 'left'], [frontId, 'left'],
+]);
+const voteBlocs = [['left', 'Izquierda'], ['other', 'Otros'], ['right', 'Derecha']];
 const colors = {
   pp: '#1388bc', psoe: '#d53b45', vox: '#6d9d36', 'sumar-compromis': '#ba467d',
   [frontId]: '#dc7e37', salf: '#525a62', pacma: '#037e75', fo: '#806b97',
@@ -275,6 +280,31 @@ function turnoutSummary(section) {
   return box;
 }
 
+function blocSummary(section, parties) {
+  const valid = section.turnout?.[2026]?.validVotes;
+  if (!valid) return null;
+  const votes = { left: 0, other: 0, right: 0 };
+  for (const party of parties) votes[blocByParty.get(party.id) ?? 'other'] += party.votes;
+  const blank = valid - votes.left - votes.other - votes.right;
+  const block = element('section', undefined, 'bloc-summary');
+  block.setAttribute('aria-label', 'Voto por bloques en 2026');
+  const labels = element('dl', undefined, 'bloc-labels');
+  const bar = element('div', undefined, 'bloc-bar');
+  bar.setAttribute('aria-hidden', 'true');
+  for (const [id, label] of voteBlocs) {
+    const share = votes[id] / valid * 100;
+    const group = element('div', undefined, `bloc-${id}`);
+    group.append(element('dt', label), element('dd', pct(share)));
+    labels.append(group);
+    const segment = element('span', undefined, `bloc-${id}`);
+    segment.style.width = `${share}%`;
+    bar.append(segment);
+  }
+  const note = blank ? `Voto válido de 2026 · En blanco ${pct(blank / valid * 100)}` : 'Voto válido de 2026';
+  block.append(labels, bar, element('p', note, 'bloc-note'));
+  return block;
+}
+
 function detail() {
   const target = $('detail');
   const section = sectionById.get(state.selected);
@@ -299,15 +329,17 @@ function detail() {
   }
   const bars = comparisonBars(section, votesByYear);
   const results = resultsTable(section, votesByYear);
+  const blocs = blocSummary(section, votesByYear[2026]);
+  const blocNodes = blocs ? [blocs] : [];
   const summary = element('div');
   const note = element('p', 'Votos y % de 2026 · Dif. en p. p. frente a 2023.', 'note');
   if (mobileMapSnapshot) {
     summary.append(heading, bars);
-    target.replaceChildren(summary, results, ...nodes, note);
+    target.replaceChildren(summary, results, ...blocNodes, ...nodes, note);
     fitMobilePartyList();
   } else {
     summary.append(heading, ...nodes, bars);
-    target.replaceChildren(summary, results, note);
+    target.replaceChildren(summary, results, note, ...blocNodes);
   }
 }
 
@@ -320,8 +352,9 @@ function fitMobilePartyList() {
   if (!bars || !results) return;
   const summary = pane.firstElementChild;
   if (bars.parentElement !== summary) summary.append(bars);
-  const resultsBottom = results.getBoundingClientRect().bottom - pane.getBoundingClientRect().top + pane.scrollTop;
-  if (resultsBottom > pane.clientHeight + 1) results.after(bars);
+  const priorityEnd = pane.querySelector('.bloc-summary') ?? results;
+  const priorityBottom = priorityEnd.getBoundingClientRect().bottom - pane.getBoundingClientRect().top + pane.scrollTop;
+  if (priorityBottom > pane.clientHeight + 1) priorityEnd.after(bars);
 }
 
 const analysis = { partyId: null, sort: 'code', descending: false, rows: [] };
