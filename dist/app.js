@@ -637,15 +637,6 @@ function updateView() {
   $('subtitle').textContent = subtitle;
   for (const button of document.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
   $('sectionSelect').replaceChildren(new Option('Elige una sección', ''), ...present.map(section => new Option(`${shortCode(section.code)}${geometryFor(section) ? '' : ' · Sin polígono'}`, section.code)));
-  const count = present.filter(geometryFor).length;
-  $('coverage').textContent = `${count} de ${present.length} secciones en el mapa`;
-  if (state.mode === 'change') {
-    const partyMap = partyMaps.get(state.partyId);
-    $('coverage').textContent += partyMap?.previousParty
-      ? ` · ${present.filter(section => partyMap.results.get(section.code).shareChange !== null).length} comparables`
-      : ' · Sin candidatura comparable en 2023';
-  }
-  if (turnoutComparison) $('coverage').textContent += ` · ${present.filter(section => turnoutChange(section) !== null).length} comparables`;
   if (remote.ready) remote.map.getSource('sections').setData(features());
   updateSectionAnalysis();
   updateSelection(state.selected);

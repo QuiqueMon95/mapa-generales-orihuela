@@ -154,7 +154,7 @@ select { width: 100%; }
 .chart-readout { min-height: 2.7em; margin: 12px 0 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
 .analysis-card .chart-counts { margin-bottom: 0; }
 .chart-readout :is(.vote-up, .vote-down), .chart-counts :is(.vote-up, .vote-down) { font-weight: 650; }
-.credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding-block: 9px 20px; }
+.credits { padding-block: 9px 20px; }
 a { color: #155b7a; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 821px) {
