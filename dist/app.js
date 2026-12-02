@@ -472,6 +472,56 @@ function highlightAnalysisSelection() {
 }
 
 const mobileLayout = window.matchMedia('(max-width: 820px)');
+const mapLayout = $('mapLayout');
+const outsideExpandedMap = document.querySelectorAll('.masthead, .toolbar, #sectionAnalysis, .credits');
+let mobileMapSnapshot = null;
+
+function expandMobileMap() {
+  if (!mobileLayout.matches || mobileMapSnapshot) return;
+  const map = remote.ready ? remote.map : null;
+  mobileMapSnapshot = {
+    scrollTop: window.scrollY, focus: document.activeElement, map,
+    camera: map ? { center: map.getCenter(), zoom: map.getZoom() } : null,
+    basicView: map ? null : { ...view, drag: null },
+  };
+  document.body.style.setProperty('--map-scroll-top', `${-mobileMapSnapshot.scrollTop}px`);
+  document.body.classList.add('mobile-map-locked');
+  mapLayout.classList.add('mobile-map-expanded');
+  mapLayout.setAttribute('role', 'dialog');
+  mapLayout.setAttribute('aria-modal', 'true');
+  mapLayout.setAttribute('aria-label', 'Mapa electoral ampliado');
+  for (const region of outsideExpandedMap) region.inert = true;
+  const exit = $('closeExpandedMap');
+  exit.hidden = false;
+  exit.focus({ preventScroll: true });
+}
+
+function closeExpandedMap() {
+  const snapshot = mobileMapSnapshot;
+  if (!snapshot) return;
+  mobileMapSnapshot = null;
+  setMobileResults(false);
+  $('closeExpandedMap').hidden = true;
+  mapLayout.classList.remove('mobile-map-expanded');
+  for (const attribute of ['role', 'aria-modal', 'aria-label']) mapLayout.removeAttribute(attribute);
+  document.body.classList.remove('mobile-map-locked');
+  document.body.style.removeProperty('--map-scroll-top');
+  for (const region of outsideExpandedMap) region.inert = false;
+  if (remote.ready && remote.map === snapshot.map) {
+    remote.map.resize();
+    remote.map.jumpTo(snapshot.camera);
+  } else if (!remote.ready && snapshot.basicView) {
+    const [width, height] = viewport();
+    const previous = snapshot.basicView;
+    Object.assign(view, previous, {
+      width, height, x: previous.x + (width - previous.width) / 2, y: previous.y + (height - previous.height) / 2,
+    });
+    drawBasic();
+  } else showWholeMap();
+  window.scrollTo(0, snapshot.scrollTop);
+  const focus = snapshot.focus?.isConnected && snapshot.focus !== document.body ? snapshot.focus : $('showMobileResults');
+  focus.focus({ preventScroll: true });
+}
 
 function setMobileResults(open, moveFocus = false) {
   const isOpen = mobileLayout.matches && open;
@@ -489,15 +539,17 @@ function visibleMobileMapHeight() {
   return $('sectionResults').getBoundingClientRect().top - $('map').getBoundingClientRect().top;
 }
 
-function revealMobilePoint(y) {
+function mobileSectionFit() {
   const height = visibleMobileMapHeight();
-  if (height === null || y < height - 16) return;
-  const offset = y - height * .65;
-  if (remote.ready) remote.map.panBy([0, offset], { duration: 220 });
-  else {
-    view.y -= offset;
-    drawBasic();
-  }
+  if (height === null) return null;
+  const map = $('map');
+  const controlsBottom = $('mapTools').getBoundingClientRect().bottom - map.getBoundingClientRect().top;
+  const top = Math.min(Math.floor(height * .45), Math.max(24, Math.ceil(controlsBottom + 12)));
+  return {
+    height, top,
+    sideMargin: Math.round(map.clientWidth * .21),
+    verticalMargin: Math.round((height - top) * .16),
+  };
 }
 
 function updateSelection(code, showResults = false) {
@@ -506,6 +558,7 @@ function updateSelection(code, showResults = false) {
   $('sectionSelect').value = code;
   detail();
   if (showResults && code && mobileLayout.matches) {
+    expandMobileMap();
     setMobileResults(true);
     $('detail').scrollTop = 0;
   }
@@ -522,9 +575,14 @@ function selectSectionOnMap(code) {
   return geometry;
 }
 
+function selectSectionFromMap(code) {
+  if (mobileLayout.matches) selectSectionOnMap(code);
+  else updateSelection(code);
+}
+
 function locateAnalysisSection(code) {
   const geometry = selectSectionOnMap(code);
-  $(geometry || mobileLayout.matches ? 'map' : 'detail').scrollIntoView({ block: 'start' });
+  if (!mobileLayout.matches) $(geometry ? 'map' : 'detail').scrollIntoView({ block: 'start' });
 }
 
 function updateHover(code = '') {
@@ -615,15 +673,18 @@ const mapHeight = latitude => Math.log(Math.tan(Math.PI / 4 + latitude * Math.PI
 const latitudeAt = height => Math.atan(Math.sinh(height * Math.PI / 180)) * 180 / Math.PI;
 const viewport = () => [canvas.clientWidth, canvas.clientHeight];
 
-function fitBasic(scope, visibleHeight = null) {
+function fitBasic(scope, mobileFit = null) {
   const [width, height] = viewport();
   if (!width || !height) return;
-  const fitHeight = visibleHeight ?? height;
+  const fitTop = mobileFit?.top ?? 0;
+  const fitHeight = (mobileFit?.height ?? height) - fitTop;
+  const fitWidth = width - (mobileFit ? 2 * mobileFit.sideMargin : 44);
+  const fitSpan = Math.max(20, fitHeight - (mobileFit ? 2 * mobileFit.verticalMargin : 70));
   const [left, bottom, right, top] = bounds(scope);
-  view.scale = Math.min((width - 44) / (right - left), (fitHeight - 70) / (mapHeight(top) - mapHeight(bottom)));
+  view.scale = Math.min(fitWidth / (right - left), fitSpan / (mapHeight(top) - mapHeight(bottom)));
   if (!view.ready || scope.length > 1) view.baseScale = view.scale;
   view.x = width / 2 - (left + right) / 2 * view.scale;
-  view.y = (fitHeight - 16) / 2 + (mapHeight(top) + mapHeight(bottom)) / 2 * view.scale;
+  view.y = fitTop + (fitHeight - 16) / 2 + (mapHeight(top) + mapHeight(bottom)) / 2 * view.scale;
   view.width = width;
   view.height = height;
   view.ready = true;
@@ -711,10 +772,7 @@ canvas.addEventListener('pointerup', event => {
   if (!view.drag || !event.isPrimary) return;
   if (!view.drag.moved) {
     const section = basicSectionAt(event);
-    if (section) {
-      updateSelection(section.code, true);
-      revealMobilePoint(event.clientY - canvas.getBoundingClientRect().top);
-    }
+    if (section) selectSectionFromMap(section.code);
   }
   view.drag = null;
 });
@@ -775,16 +833,22 @@ function useBasic() {
 }
 
 function showWholeMap(geometry = allGeometry()) {
-  const visibleHeight = geometry.length === 1 ? visibleMobileMapHeight() : null;
+  const mobileFit = geometry.length === 1 ? mobileSectionFit() : null;
   if (remote.ready) {
     remote.map.resize();
     const options = { ...fitOptions, duration: 350 };
-    if (visibleHeight !== null) {
-      options.padding = { top: 24, right: 34, bottom: Math.ceil($('map').clientHeight - visibleHeight + 20), left: 34 };
+    if (mobileFit) {
+      options.maxZoom = 15.25;
+      options.padding = {
+        top: mobileFit.top + mobileFit.verticalMargin,
+        right: mobileFit.sideMargin,
+        bottom: Math.ceil($('map').clientHeight - mobileFit.height + mobileFit.verticalMargin),
+        left: mobileFit.sideMargin,
+      };
       options.retainPadding = false;
     }
     remote.map.fitBounds(bounds(geometry), options);
-  } else fitBasic(geometry, visibleHeight);
+  } else fitBasic(geometry, mobileFit);
 }
 
 const mapboxAssets = 'https://api.mapbox.com/mapbox-gl-js/v3.36.0/mapbox-gl';
@@ -858,10 +922,7 @@ async function useMapbox(token) {
         map.addLayer({ id: 'selected-section', type: 'line', source: 'sections', filter: ['==', ['get', 'code'], state.selected], paint: { 'line-color': '#193440', 'line-width': 2.1 } }, 'callejero-borde');
         const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
         map.addLayer({ id: 'hovered-section', type: 'line', source: 'sections', filter: ['==', ['get', 'code'], ''], layout: { 'line-join': 'round' }, paint: { 'line-color': '#171c22', 'line-width': 2.6 } }, firstLabel);
-        map.on('click', 'section-fill', event => {
-          updateSelection(event.features[0].properties.code, true);
-          revealMobilePoint(event.point.y);
-        });
+        map.on('click', 'section-fill', event => selectSectionFromMap(event.features[0].properties.code));
         map.on('mousemove', 'section-fill', event => updateHover(event.features[0]?.properties.code));
         map.on('mouseleave', 'section-fill', () => updateHover());
         map.on('movestart', () => updateHover());
@@ -869,6 +930,10 @@ async function useMapbox(token) {
         $('mapMessage').hidden = true;
         $('addressForm').hidden = false;
         $('town').hidden = false;
+        const selected = sectionById.get(state.selected);
+        if (mobileMapSnapshot && visibleMobileMapHeight() !== null && selected && geometryFor(selected)) {
+          showWholeMap([geometryFor(selected)]);
+        }
         resolve();
       } catch (error) { reject(error); }
     });
@@ -1069,6 +1134,9 @@ document.addEventListener('keydown', event => {
   } else if ($('sectionResults').classList.contains('mobile-open')) {
     event.preventDefault();
     setMobileResults(false, true);
+  } else if (mobileMapSnapshot) {
+    event.preventDefault();
+    closeExpandedMap();
   }
 });
 window.addEventListener('resize', positionViewMenu);
@@ -1098,9 +1166,16 @@ chartResize.observe($('analysisHeading').parentElement);
 chartResize.observe($('analysisChart'));
 window.addEventListener('resize', fitVoteChart);
 $('sectionSelect').addEventListener('change', event => selectSectionOnMap(event.target.value));
-$('showMobileResults').addEventListener('click', () => setMobileResults(true, true));
+$('showMobileResults').addEventListener('click', () => {
+  selectSectionOnMap(state.selected);
+  $('closeMobileResults').focus({ preventScroll: true });
+});
 $('closeMobileResults').addEventListener('click', () => setMobileResults(false, true));
-mobileLayout.addEventListener('change', () => setMobileResults(false));
+$('closeExpandedMap').addEventListener('click', closeExpandedMap);
+mobileLayout.addEventListener('change', () => {
+  if (mobileMapSnapshot) closeExpandedMap();
+  else setMobileResults(false);
+});
 $('fit').addEventListener('click', () => showWholeMap());
 $('town').addEventListener('click', () => {
   if (remote.ready) remote.map.easeTo(townView);
@@ -1130,8 +1205,8 @@ $('addressForm').addEventListener('submit', async event => {
     const point = place.geometry.coordinates;
     const section = sectionAt(point);
     updateSelection(section.code, true);
-    const visibleHeight = visibleMobileMapHeight();
-    const offset = visibleHeight === null ? 0 : (visibleHeight - $('map').clientHeight) / 2;
+    const mobileFit = mobileSectionFit();
+    const offset = mobileFit ? (mobileFit.top + mobileFit.height - $('map').clientHeight) / 2 : 0;
     remote.map.easeTo({ center: point, zoom: 14, offset: [0, offset] });
     status.textContent = `${place.properties.full_address ?? place.properties.name} · Sección ${shortCode(section.code)}`;
     status.hidden = false;

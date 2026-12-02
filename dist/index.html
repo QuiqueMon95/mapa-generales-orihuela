@@ -38,12 +38,13 @@
         </div>
       </div>
 
-      <div class="layout">
+      <div class="layout" id="mapLayout">
         <section class="map-frame" aria-label="Mapa de las secciones censales">
           <div id="map" aria-label="Mapa interactivo de Orihuela"></div>
           <p class="map-message" id="mapMessage" role="status">Cargando el mapa…</p>
-          <div class="map-tools">
+          <div class="map-tools" id="mapTools">
             <div class="map-actions">
+              <button type="button" class="mobile-map-exit" id="closeExpandedMap" aria-label="Salir del mapa ampliado" hidden>×</button>
               <button type="button" id="fit" hidden>Ver todo Orihuela</button>
               <button type="button" id="town" hidden>Casco urbano</button>
             </div>
