@@ -43,17 +43,25 @@ function element(tag, text, className) {
 const geometryFor = section => section.boundary[2026];
 const partiesFor = (section, year) => section.data[year] ?? [];
 const previousPartyId = id => id === frontId ? sumarId : id;
+const ranking = {
+  winner: { index: 0, label: 'Ganador en 2026' },
+  second: { index: 1, label: 'Segunda fuerza política en 2026' },
+};
 
-const currentParties = new Map();
-const previousParties = new Map();
-for (const section of sections) {
-  for (const party of partiesFor(section, 2026)) {
-    const total = currentParties.get(party.id);
-    if (total) total.votes += party.votes;
-    else currentParties.set(party.id, { id: party.id, label: party.label, votes: party.votes });
+function municipalParties(year) {
+  const parties = new Map();
+  for (const section of sections) {
+    for (const { id, label, votes } of partiesFor(section, year)) {
+      const total = parties.get(id);
+      if (total) total.votes += votes;
+      else parties.set(id, { id, label, votes });
+    }
   }
-  for (const { id, label } of partiesFor(section, 2023)) previousParties.set(id, { id, label });
+  return parties;
 }
+
+const currentParties = municipalParties(2026);
+const previousParties = municipalParties(2023);
 const partyOptions = [...currentParties.values()].sort((first, second) => second.votes - first.votes);
 const state = {
   mode: 'winner', turnoutMode: 'current', partyId: currentParties.has(frontId) ? frontId : partyOptions[0]?.id,
@@ -96,10 +104,88 @@ const mappedTurnoutRates = turnoutSections.filter(geometryFor).map(section => tu
 const minTurnout = mappedTurnoutRates.length ? Math.min(...mappedTurnoutRates) : 0;
 const maxTurnout = mappedTurnoutRates.length ? Math.max(...mappedTurnoutRates) : 100;
 const maxTurnoutChange = Math.max(1, ...turnoutSections.map(section => Math.abs(turnoutChange(section) ?? 0)));
-const municipalTurnout = turnoutSections.reduce((total, { turnout }) => ({
-  census: total.census + turnout[2026].census,
-  voters: total.voters + turnout[2026].voters,
-}), { census: 0, voters: 0 });
+function municipalTotals(year) {
+  const total = { census: 0, voters: 0, validVotes: 0 };
+  for (const section of sections) {
+    const figures = section.turnout?.[year];
+    if (!figures) continue;
+    total.census += figures.census;
+    total.voters += figures.voters;
+    total.validVotes += figures.validVotes;
+  }
+  return total;
+}
+
+const municipalTurnout = municipalTotals(2026);
+
+function renderMunicipalSummary() {
+  const previousTotals = municipalTotals(2023);
+  if (!municipalTurnout.census || !previousTotals.census) return;
+
+  const change = turnoutRate(municipalTurnout) - turnoutRate(previousTotals);
+  const turnoutChangeLabel = $('municipalTurnoutChange');
+  turnoutChangeLabel.append(element('strong', `${comparisonDecimal.format(change)} p. p.`), ' respecto a 2023');
+  if (change) turnoutChangeLabel.classList.add(change > 0 ? 'vote-up' : 'vote-down');
+  for (const [year, totals] of [[2026, municipalTurnout], [2023, previousTotals]]) {
+    const row = element('div');
+    const detail = element('dd');
+    detail.append(element('strong', pct(turnoutRate(totals))),
+      element('span', `${integer.format(totals.voters)} de ${integer.format(totals.census)} electores`));
+    row.append(element('dt', year), detail);
+    $('municipalTurnoutYears').append(row);
+  }
+
+  const compared = new Set(partyOptions.map(party => previousPartyId(party.id)));
+  const rows = partyOptions.map(current => ({ current, previous: previousParties.get(previousPartyId(current.id)) }));
+  for (const previous of previousParties.values()) {
+    if (!compared.has(previous.id)) rows.push({ previous });
+  }
+  const share = (party, totals) => party ? party.votes / totals.validVotes * 100 : null;
+  const featured = rows.slice(0, 6);
+  const scale = Math.max(50, ...featured.flatMap(({ current, previous }) =>
+    [share(current, municipalTurnout), share(previous, previousTotals)]));
+
+  for (const [index, { current, previous }] of rows.entries()) {
+    const party = current ?? previous;
+    const currentShare = share(current, municipalTurnout);
+    const previousShare = share(previous, previousTotals);
+    const priorName = current && previous && current.id !== previous.id ? partyLabel(previous) : '';
+    const color = partyColor(party.id);
+    const row = element('tr');
+    const name = element('th', partyLabel(party));
+    name.scope = 'row';
+    if (priorName) name.append(element('small', `2023 · ${priorName}`));
+    row.append(name);
+    for (const [result, percentage] of [[current, currentShare], [previous, previousShare]]) {
+      const value = element('td', result ? pct(percentage) : '—');
+      if (result) value.append(element('small', `${integer.format(result.votes)} votos`));
+      row.append(value);
+    }
+    const delta = current && previous ? currentShare - previousShare : null;
+    row.append(element('td', delta === null ? '—' : comparisonDecimal.format(delta),
+      delta > 0 ? 'vote-up' : delta < 0 ? 'vote-down' : ''));
+    $('municipalRows').append(row);
+    if (index >= featured.length) continue;
+
+    const item = element('li');
+    item.style.setProperty('--party-color', color);
+    item.append(element('h4', partyLabel(party)));
+    for (const [year, percentage] of [[2026, currentShare], [2023, previousShare]]) {
+      const bar = element('div', undefined, 'municipal-bar');
+      const track = element('span', undefined, 'municipal-bar-track');
+      track.setAttribute('aria-hidden', 'true');
+      const fill = element('span', undefined, year === 2023 ? 'municipal-bar-prior' : '');
+      fill.style.width = `${(percentage ?? 0) / scale * 100}%`;
+      track.append(fill);
+      bar.append(track, element('span', `${year} · `, 'visually-hidden'),
+        element('span', percentage === null ? '—' : pct(percentage)));
+      item.append(bar);
+    }
+    if (priorName) item.append(element('p', `2023 · ${priorName}`));
+    $('municipalChart').append(item);
+  }
+  $('municipalSummary').hidden = false;
+}
 
 function mixColor(low, high, weight) {
   const tone = Math.min(1, Math.max(0, weight));
@@ -124,14 +210,15 @@ function sectionColor(section) {
     const tone = (turnoutRate(current) - minTurnout) / (maxTurnout - minTurnout || 1);
     return mixColor('#e5d9f1', '#633386', tone);
   }
-  if (state.mode === 'winner') {
-    const winner = partiesFor(section, 2026)[0];
-    if (!winner) return mapColors.missing;
-    const share = winner.share;
+  const rank = ranking[state.mode];
+  if (rank) {
+    const party = partiesFor(section, 2026)[rank.index];
+    if (!party) return mapColors.missing;
+    const share = party.share;
     let tone = .22 + share * .01;
     if (share > 20) tone = .42 + (share - 20) * .015;
     if (share > 40) tone = .72 + (share - 40) * .014;
-    return mixColor('#ffffff', partyColor(winner.id), tone);
+    return mixColor('#ffffff', partyColor(party.id), tone);
   }
   const partyMap = partyMaps.get(state.partyId);
   if (!partyMap) return mapColors.missing;
@@ -212,6 +299,9 @@ function resultsTable(section, votesByYear) {
     marker.setAttribute('aria-hidden', 'true');
     const partyName = element('span', partyLabel(party), 'party-name');
     name.append(marker, partyName);
+    if (mobileMapSnapshot && state.mode === 'second' && party === votesByYear[2026][ranking.second.index]) {
+      name.append(element('small', '2.ª fuerza', 'second-rank'));
+    }
     const delta = element('td', change === null ? '—' : signedDelta.format(change), 'vote-delta');
     if (change === null) delta.title = 'Sin comparación directa';
     else if (Math.abs(change) >= .05) delta.classList.add(change > 0 ? 'vote-up' : 'vote-down');
@@ -316,9 +406,10 @@ function detail() {
   const heading = element('h2', `Sección ${shortCode(section.code)}`);
   const nodes = [];
   if (state.mode === 'turnout') nodes.push(turnoutSummary(section));
-  const winner = votesByYear[2026][0];
-  if (state.mode === 'winner' && winner) {
-    nodes.push(element('p', `Ganador en 2026 · ${partyLabel(winner)} · ${pct(winner.share)} · ${integer.format(winner.votes)} votos`, 'change-summary winner-summary'));
+  const rank = ranking[state.mode];
+  if (rank) {
+    const party = votesByYear[2026][rank.index];
+    if (party) nodes.push(element('p', `${rank.label} · ${partyLabel(party)} · ${pct(party.share)} · ${integer.format(party.votes)} votos`, 'change-summary winner-summary'));
   }
   if ((state.mode === 'share' || state.mode === 'change') && partyMaps.has(state.partyId)) {
     nodes.push(partySummary(section, currentParties.get(state.partyId), partyMaps.get(state.partyId)));
@@ -527,7 +618,7 @@ function highlightAnalysisSelection() {
 
 const mobileLayout = window.matchMedia('(max-width: 820px)');
 const mapLayout = $('mapLayout');
-const outsideExpandedMap = document.querySelectorAll('.masthead, .toolbar, #sectionAnalysis, .credits');
+const outsideExpandedMap = document.querySelectorAll('.masthead, #municipalSummary, .toolbar, #sectionAnalysis, .credits');
 let mobileMapSnapshot = null;
 
 function expandMobileMap() {
@@ -1266,6 +1357,7 @@ $('addressForm').addEventListener('submit', async event => {
 });
 
 if (sections.length) {
+  renderMunicipalSummary();
   setMobileResults(false);
   $('sectionAnalysis').hidden = false;
   useBasic();

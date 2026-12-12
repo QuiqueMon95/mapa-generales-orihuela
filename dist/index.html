@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex">
   <meta name="orihuela-mapbox-token" content="pk.eyJ1IjoicXVpcXVlbW9uIiwiYSI6ImNteDRzdmNkbzA0aWsyenNjYWIyMGJjM3kifQ.Crn1aZVwC6C81dFPMwJdQA">
   <title>Mapa electoral de Orihuela</title>
-  <link rel="stylesheet" href="styles.css?v=20261202.6">
-  <script defer src="datos.js?v=20261202.6"></script>
-  <script defer src="app.js?v=20261202.6"></script>
+  <link rel="stylesheet" href="styles.css?v=20261212.1">
+  <script defer src="datos.js?v=20261212.1"></script>
+  <script defer src="app.js?v=20261212.1"></script>
 </head>
 <body>
   <main class="page">
@@ -19,10 +19,38 @@
       <p class="subtitle" id="subtitle">Resultados por sección censal</p>
     </header>
 
+    <section class="municipal-summary" id="municipalSummary" aria-labelledby="municipalHeading" hidden>
+      <h2 id="municipalHeading">Resultados del municipio</h2>
+      <div class="municipal-overview">
+        <section class="municipal-turnout" aria-labelledby="municipalTurnoutHeading">
+          <h3 id="municipalTurnoutHeading">Participación</h3>
+          <p class="municipal-turnout-change" id="municipalTurnoutChange"></p>
+          <dl id="municipalTurnoutYears"></dl>
+        </section>
+        <section class="municipal-vote" aria-labelledby="municipalVoteHeading">
+          <div class="municipal-vote-heading">
+            <h3 id="municipalVoteHeading">Porcentaje de voto</h3>
+            <div class="municipal-legend"><span>2026</span><span>2023</span></div>
+          </div>
+          <ul class="municipal-chart" id="municipalChart" role="list"></ul>
+        </section>
+      </div>
+      <details class="municipal-results">
+        <summary>Ver todas las candidaturas y los votos</summary>
+        <table class="municipal-table">
+          <thead>
+            <tr><th scope="col">Candidatura</th><th scope="col">2026</th><th scope="col">2023</th><th scope="col">Dif. (p. p.)</th></tr>
+          </thead>
+          <tbody id="municipalRows"></tbody>
+        </table>
+      </details>
+    </section>
+
     <section class="map-block" aria-labelledby="viewerHeading">
       <div class="toolbar">
         <div class="button-group modes" role="group" aria-label="Vista del mapa">
           <button type="button" data-mode="winner" aria-pressed="true">Voto ganador por sección</button>
+          <button type="button" data-mode="second" aria-pressed="false">Segunda fuerza política por sección</button>
           <div class="view-control">
             <button type="button" data-mode="share" aria-pressed="false" aria-expanded="false" aria-controls="shareMenu">Voto por partidos</button>
             <div class="view-menu" id="shareMenu" role="group" aria-label="Partido para el mapa de voto" hidden></div>

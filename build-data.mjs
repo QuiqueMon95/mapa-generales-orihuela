@@ -56,7 +56,7 @@ for (const row of rows23) {
   if (!census || voters + abstentions !== census || valid + votesFor(row.NULOS, row.CUSEC) !== voters) {
     throw new Error(`La participación de 2023 no cuadra: ${row.CUSEC}`);
   }
-  section.turnout[2023] = { census, voters };
+  section.turnout[2023] = { census, voters, validVotes: valid };
   section.data[2023] = Object.entries(oldParties).map(([label, id]) => {
     const votes = votesFor(row[label], row.CUSEC);
     return { id, label, votes, share: votes / valid * 100 };

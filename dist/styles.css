@@ -18,6 +18,67 @@ body { margin: 0; }
 .edition { margin: 0 0 6px; font-size: .875rem; font-weight: 700; color: #176382; }
 h1 { margin: 0; font: 700 clamp(1.95rem, 4vw, 3.15rem)/1.05 Georgia, serif; letter-spacing: -.04em; }
 .subtitle { margin: 8px 0 0; color: var(--muted); }
+.municipal-summary {
+  margin-bottom: 20px;
+  padding: clamp(12px, 1.8vw, 23px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.municipal-summary h2 { margin: 0 0 14px; font: 700 1.6rem/1.15 Georgia, serif; }
+.municipal-summary h3 { margin: 0; font-size: .9375rem; }
+.municipal-overview { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr); gap: 18px; }
+.municipal-turnout {
+  padding: 12px;
+  align-self: stretch;
+  border-radius: 6px;
+  background: #edf2f4;
+  font-variant-numeric: tabular-nums;
+}
+.municipal-turnout-change { margin: 4px 0 10px; font-size: .8125rem; }
+.municipal-turnout-change strong { font-size: 1.18rem; white-space: nowrap; }
+.municipal-turnout dl { display: grid; gap: 6px 12px; margin: 0; }
+.municipal-turnout dl div { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; }
+.municipal-turnout dt { color: var(--muted); font-size: .8125rem; }
+.municipal-turnout dd { margin: 0; }
+.municipal-turnout dd span { display: block; color: var(--muted); font-size: .75rem; }
+.municipal-vote-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; }
+.municipal-legend { display: flex; gap: 10px; color: var(--muted); font-size: .8125rem; }
+.municipal-legend span { display: flex; align-items: center; gap: 4px; }
+.municipal-legend span::before { content: ''; width: 10px; height: 7px; border-radius: 2px; background: #526977; }
+.municipal-legend span:last-child::before { opacity: .43; }
+.municipal-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.municipal-chart li { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.municipal-chart h4 { min-height: 2.4em; margin: 0 0 3px; font-size: .8125rem; line-height: 1.2; }
+.municipal-chart p { margin: 4px 0 0; color: var(--muted); font-size: .6875rem; line-height: 1.2; }
+.municipal-bar { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.municipal-bar + .municipal-bar { margin-top: 4px; color: var(--muted); }
+.municipal-bar-track { display: block; flex: 1; height: 7px; border-radius: 2px; background: #edf2f4; }
+.municipal-bar-track span { display: block; height: 100%; border-radius: inherit; background: var(--party-color); }
+.municipal-bar-prior { opacity: .43; }
+.municipal-results { margin-top: 12px; }
+.municipal-results summary { width: fit-content; color: #155b7a; cursor: pointer; font-size: .875rem; font-weight: 650; }
+.municipal-table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: .875rem; }
+.municipal-table th, .municipal-table td { padding: 5px 3px; border-bottom: 1px solid #e8edf0; text-align: right; vertical-align: top; }
+.municipal-table th:first-child { padding-left: 0; text-align: left; }
+.municipal-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.municipal-table small { display: block; color: var(--muted); font-weight: 400; }
+@media (max-width: 1050px) {
+  .municipal-chart { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .municipal-overview { grid-template-columns: 1fr; gap: 12px; }
+  .municipal-turnout dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .municipal-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .municipal-table { font-size: .75rem; }
+}
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-top: 2px solid var(--ink); padding-block: 12px; }
 .button-group { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #e9edf0; border-radius: 8px; }
 button, select, input { font: inherit; }
@@ -87,6 +148,7 @@ select { width: 100%; }
 .results td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .party-mark { position: absolute; left: 0; top: 9px; width: 8px; height: 8px; border-radius: 50%; }
 .party-name { overflow-wrap: anywhere; }
+.second-rank { margin-inline-start: 4px; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .vote-delta { min-width: 36px; }
 .vote-up { color: #187343; }
 .vote-down { color: #b1333e; }
