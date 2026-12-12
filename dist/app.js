@@ -26,6 +26,7 @@ const colors = {
 const partyColor = id => colors[id] ?? '#687b87';
 const partyLabel = ({ id, label }) => id === frontId ? frontName : id === sumarId ? sumarName : label;
 const mapColors = { light: '#fff0db', orange: '#d46318', loss: '#bc323e', equal: '#f0eee8', gain: '#23834b', missing: '#a7b4bc' };
+const sectionOutline = { color: '#526673', width: .65, opacity: .22 };
 const shortCode = code => `${code.slice(5, 7)}-${code.slice(7)}`;
 const pct = share => `${decimal.format(share)} %`;
 const remote = { map: null, ready: false, token: '', generation: 0 };
@@ -52,7 +53,6 @@ const secondShares = sections.filter(geometryFor)
   .filter(Number.isFinite);
 const secondShareMin = Math.min(...secondShares);
 const secondShareSpan = Math.max(...secondShares) - secondShareMin;
-const secondOutline = { color: '#526673', width: .65, opacity: .22 };
 
 function municipalParties(year) {
   const parties = new Map();
@@ -248,11 +248,6 @@ function features() {
       properties: { code: section.code, color: sectionColor(section) },
     })),
   };
-}
-
-function sectionOutlinePaint() {
-  const { color, width, opacity } = state.mode === 'second' ? secondOutline : { color: '#fff', width: 1, opacity: .68 };
-  return { 'line-color': color, 'line-width': width, 'line-opacity': opacity };
 }
 
 function comparisonBars(section, votesByYear) {
@@ -776,12 +771,7 @@ function updateView() {
   $('subtitle').textContent = subtitle;
   for (const button of document.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
   $('sectionSelect').replaceChildren(new Option('Elige una sección', ''), ...present.map(section => new Option(`${shortCode(section.code)}${geometryFor(section) ? '' : ' · Sin polígono'}`, section.code)));
-  if (remote.ready) {
-    remote.map.getSource('sections').setData(features());
-    for (const [property, value] of Object.entries(sectionOutlinePaint())) {
-      remote.map.setPaintProperty('section-outline', property, value);
-    }
-  }
+  if (remote.ready) remote.map.getSource('sections').setData(features());
   updateSectionAnalysis();
   updateSelection(state.selected);
 }
@@ -862,7 +852,6 @@ function drawBasic() {
   brush.fillStyle = '#fff';
   brush.fillRect(0, 0, width, height);
   brush.lineJoin = 'round';
-  const outline = state.mode === 'second' ? secondOutline : { color: '#fff', width: 1.2, opacity: 1 };
   let selected;
   let hovered;
   for (const section of sections) {
@@ -875,9 +864,9 @@ function drawBasic() {
     }
     brush.fillStyle = sectionColor(section);
     brush.fill(shape, 'evenodd');
-    brush.strokeStyle = outline.color;
-    brush.lineWidth = outline.width;
-    brush.globalAlpha = outline.opacity;
+    brush.strokeStyle = sectionOutline.color;
+    brush.lineWidth = sectionOutline.width;
+    brush.globalAlpha = sectionOutline.opacity;
     brush.stroke(shape);
     brush.globalAlpha = 1;
     if (section.code === state.selected) selected = shape;
@@ -1079,7 +1068,10 @@ async function useMapbox(token) {
       try {
         map.addSource('sections', { type: 'geojson', data: features() });
         map.addLayer({ id: 'section-fill', type: 'fill', source: 'sections', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': .84 } }, 'base-water');
-        map.addLayer({ id: 'section-outline', type: 'line', source: 'sections', paint: sectionOutlinePaint() }, 'callejero-borde');
+        map.addLayer({
+          id: 'section-outline', type: 'line', source: 'sections',
+          paint: { 'line-color': sectionOutline.color, 'line-width': sectionOutline.width, 'line-opacity': sectionOutline.opacity },
+        }, 'callejero-borde');
         map.addLayer({ id: 'selected-section', type: 'line', source: 'sections', filter: ['==', ['get', 'code'], state.selected], paint: { 'line-color': '#193440', 'line-width': 2.1 } }, 'callejero-borde');
         const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
         map.addLayer({ id: 'hovered-section', type: 'line', source: 'sections', filter: ['==', ['get', 'code'], ''], layout: { 'line-join': 'round' }, paint: { 'line-color': '#171c22', 'line-width': 2.6 } }, firstLabel);
